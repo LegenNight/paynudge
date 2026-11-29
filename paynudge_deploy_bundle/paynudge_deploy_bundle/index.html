@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PayNudge — Free Freelance Invoice Generator &amp; Automated Late-Payment Chaser</title>
+  <meta name="description" content="Create print-ready freelance PDF invoices with 1-click 50% deposit splits, auto-calculate contract late fees, and generate 4-stage overdue payment reminder emails free." />
+  <link rel="canonical" href="https://paynudge-tawny.vercel.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PayNudge — Freelance Invoice &amp; Automated Late-Payment Chaser" />
+  <meta property="og:description" content="Free browser-based invoice builder, 50% deposit split calculator, and 4-stage overdue payment chaser for freelancers and small agencies." />
+  <meta property="og:url" content="https://paynudge-tawny.vercel.app/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PayNudge — Freelance Invoice &amp; Late-Payment Chaser" />
+  <meta name="twitter:description" content="Stop chasing late client payments manually. Free PDF invoice generator + 4-stage escalation emails." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "PayNudge",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "url": "https://paynudge-tawny.vercel.app/",
+    "offers": [
+      {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+      {"@type": "Offer", "price": "19", "priceCurrency": "USD"}
+    ],
+    "description": "Free freelance invoice generator with 50% deposit split, accrued late-fee calculator, and 4-stage automated overdue payment reminder studio."
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .stage-btn.active {
+      border-color: #4f46e5;
+      background-color: #eef2ff;
+      color: #312e81;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #invoice-preview-sheet, #invoice-preview-sheet * {
+        visibility: visible;
+      }
+      #invoice-preview-sheet {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        border: none !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 24px !important;
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+          P
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-slate-900 tracking-tight text-base">PayNudge</span>
+            <span id="plan-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">FREE</span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block leading-none mt-0.5">Invoice &amp; Late-Payment Chaser</p>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" aria-label="Main navigation">
+        <button data-tab="dashboard" class="tab-btn active px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-700 transition">Dashboard</button>
+        <button data-tab="builder" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-700 transition">Invoice Builder</button>
+        <button data-tab="chaser" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-700 transition">Chaser Studio</button>
+        <button data-tab="pricing" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-700 transition">Pro &amp; Billing</button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <button id="btn-export-csv" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          CSV
+        </button>
+        <button id="btn-upgrade-header" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs sm:text-sm font-semibold hover:bg-indigo-700 transition shadow-sm">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span id="upgrade-header-label">Upgrade Pro</span>
+        </button>
+        <button id="btn-mobile-menu" class="md:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50" aria-label="Toggle Menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav -->
+    <div id="mobile-nav" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-2.5 flex flex-wrap gap-1.5">
+      <button data-tab="dashboard" class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700">Dashboard</button>
+      <button data-tab="builder" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700">Invoice Builder</button>
+      <button data-tab="chaser" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700">Chaser Studio</button>
+      <button data-tab="pricing" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700">Pro &amp; Billing</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Receivables &amp; Cashflow</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Track unpaid invoices, calculate accrued late fees, and launch automated payment nudges.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-new-invoice-cta" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            New Invoice
+          </button>
+          <button id="btn-reset-demo" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 transition">
+            Reset Sample Data
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Outstanding</span>
+            <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpi-outstanding" class="text-2xl font-extrabold text-slate-900 mt-2">$0.00</div>
+          <p id="kpi-outstanding-sub" class="text-xs text-slate-500 mt-1">0 unpaid invoices</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-rose-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-rose-600">Overdue Right Now</span>
+            <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="alert-circle" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpi-overdue" class="text-2xl font-extrabold text-rose-600 mt-2">$0.00</div>
+          <p id="kpi-overdue-sub" class="text-xs text-slate-500 mt-1">0 invoices need chasing</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Collected (Paid)</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpi-collected" class="text-2xl font-extrabold text-emerald-600 mt-2">$0.00</div>
+          <p id="kpi-collected-sub" class="text-xs text-slate-500 mt-1">0 invoices settled</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-amber-600">Accrued Late Fees</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpi-latefees" class="text-2xl font-extrabold text-slate-900 mt-2">$0.00</div>
+          <p class="text-xs text-slate-500 mt-1">Auto-calculated per due date</p>
+        </div>
+      </div>
+
+      <!-- Aging Chart + Quick Action Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Receivables Aging Breakdown</h2>
+              <p class="text-xs text-slate-500">Unpaid balances grouped by days past due (USD equivalent)</p>
+            </div>
+            <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">Live</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="aging-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-indigo-200">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Cashflow Recovery
+            </span>
+            <h3 class="text-lg font-bold mt-3">Stop leaving unpaid invoices on the table.</h3>
+            <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+              Select any overdue invoice below to generate a polite, firm, or late-fee escalation email in 1 click—or export an automated daily Google Apps Script / Webhook chaser.
+            </p>
+          </div>
+          <div class="mt-6 space-y-2.5">
+            <button id="btn-chase-most-overdue" class="w-full py-2.5 px-4 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              Chase Most Overdue Invoice
+            </button>
+            <button id="btn-open-pricing-card" class="w-full py-2 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition">
+              Configure Gumroad Checkout
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Invoice Queue Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" id="status-filter-group">
+            <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">All</button>
+            <button data-filter="overdue" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Overdue</button>
+            <button data-filter="sent" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Sent</button>
+            <button data-filter="draft" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Draft</button>
+            <button data-filter="paid" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Paid</button>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="search-invoices" type="text" placeholder="Search client or invoice #..." class="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Invoice</th>
+                <th class="py-3 px-4">Client</th>
+                <th class="py-3 px-4">Due Date</th>
+                <th class="py-3 px-4">Amount</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4">Nudges</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="invoice-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: INVOICE & DEPOSIT BUILDER ==================== -->
+    <section id="tab-builder" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Invoice &amp; 50% Deposit Builder</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Create clean, print-ready PDF invoices with automatic tax, late-fee terms, and 1-click deposit splits.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-save-invoice" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition shadow-sm">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            Save to Queue
+          </button>
+          <button id="btn-print-pdf" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition shadow-sm">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            Print / Save PDF
+          </button>
+          <button id="btn-copy-summary" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            Copy Summary
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Editor Form -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Invoice #</label>
+              <input id="f-number" type="text" value="INV-2026-106" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Currency</label>
+              <select id="f-currency" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="INR">INR (₹)</option>
+                <option value="CAD">CAD (C$)</option>
+                <option value="AUD">AUD (A$)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Your Business / Name</label>
+              <input id="f-sender-name" type="text" value="Studio Nova Digital" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Your Email</label>
+              <input id="f-sender-email" type="email" value="billing@studionova.co" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Client Name / Company</label>
+              <input id="f-client-name" type="text" value="Acme SaaS Labs" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Client Email</label>
+              <input id="f-client-email" type="email" value="ap@acmesaas.io" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Issue Date</label>
+              <input id="f-issue-date" type="date" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Due Date</label>
+              <input id="f-due-date" type="date" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Link (Dodo / Stripe / Wise / UPI)</label>
+            <input id="f-payment-link" type="url" value="https://pay.example.com/inv-106" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+
+          <!-- Line Items -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold text-slate-700">Line Items</label>
+              <button id="btn-add-item" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add Item
+              </button>
+            </div>
+            <div id="line-items-container" class="space-y-2"></div>
+          </div>
+
+          <!-- Tax, Discount, Late Fee, Deposit Split -->
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tax (%)</label>
+              <input id="f-tax" type="number" min="0" max="50" step="0.5" value="0" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Discount (%)</label>
+              <input id="f-discount" type="number" min="0" max="100" step="1" value="0" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Late Fee (%/mo)</label>
+              <input id="f-latefee" type="number" min="0" max="20" step="0.5" value="2" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-xl bg-indigo-50 border border-indigo-100">
+            <div>
+              <p class="text-xs font-semibold text-indigo-950">50% Deposit Split Mode</p>
+              <p class="text-[11px] text-indigo-700">Show 50% upfront deposit due now + 50% balance on delivery</p>
+            </div>
+            <input id="f-deposit-split" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <p class="text-xs font-semibold text-slate-800">White-Label PDF (Remove PayNudge Badge)</p>
+              <p class="text-[11px] text-slate-500">Included on PayNudge Pro ($19/mo)</p>
+            </div>
+            <input id="f-whitelabel" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- Right: Live Invoice Preview -->
+        <div class="lg:col-span-7">
+          <div id="invoice-preview-sheet" class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-slate-200">
+              <div>
+                <h2 id="p-sender-name" class="text-xl font-extrabold text-slate-900">Studio Nova Digital</h2>
+                <p id="p-sender-email" class="text-xs text-slate-500 mt-0.5">billing@studionova.co</p>
+              </div>
+              <div class="sm:text-right">
+                <span class="text-xs font-bold uppercase tracking-widest text-indigo-600">INVOICE</span>
+                <p id="p-number" class="text-lg font-bold text-slate-900 mt-0.5">INV-2026-106</p>
+                <p class="text-xs text-slate-500 mt-1">Issued: <span id="p-issue-date" class="font-medium text-slate-700"></span></p>
+                <p class="text-xs text-slate-500">Due: <span id="p-due-date" class="font-semibold text-rose-600"></span></p>
+              </div>
+            </div>
+
+            <div class="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100">
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bill To</span>
+                <p id="p-client-name" class="text-sm font-bold text-slate-900 mt-0.5">Acme SaaS Labs</p>
+                <p id="p-client-email" class="text-xs text-slate-500">ap@acmesaas.io</p>
+              </div>
+              <div class="sm:text-right">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Payment Link</span>
+                <p id="p-payment-link" class="text-xs font-medium text-indigo-600 break-all mt-0.5"></p>
+              </div>
+            </div>
+
+            <div class="mt-5 overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-2">Description</th>
+                    <th class="py-2 text-right">Qty</th>
+                    <th class="py-2 text-right">Rate</th>
+                    <th class="py-2 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="p-items-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+              <div class="w-full sm:w-72 space-y-1.5 text-sm">
+                <div class="flex justify-between text-slate-600">
+                  <span>Subtotal</span>
+                  <span id="p-subtotal" class="font-medium">$0.00</span>
+                </div>
+                <div id="p-discount-row" class="hidden flex justify-between text-emerald-600">
+                  <span>Discount (<span id="p-discount-pct">0</span>%)</span>
+                  <span id="p-discount-val">-$0.00</span>
+                </div>
+                <div id="p-tax-row" class="hidden flex justify-between text-slate-600">
+                  <span>Tax (<span id="p-tax-pct">0</span>%)</span>
+                  <span id="p-tax-val">$0.00</span>
+                </div>
+                <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
+                  <span>Total</span>
+                  <span id="p-total">$0.00</span>
+                </div>
+                <div id="p-deposit-box" class="hidden mt-3 p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-1">
+                  <div class="flex justify-between text-xs font-bold text-indigo-900">
+                    <span>50% Deposit Due Now</span>
+                    <span id="p-deposit-now">$0.00</span>
+                  </div>
+                  <div class="flex justify-between text-xs text-indigo-700">
+                    <span>50% Balance on Delivery</span>
+                    <span id="p-deposit-later">$0.00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-8 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
+              <p id="p-latefee-note">Late payment policy: 2% monthly fee applies to balances overdue past the due date.</p>
+              <p id="p-viral-badge" class="font-medium text-indigo-600 shrink-0">Created with PayNudge.app</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: AUTOMATED CHASER STUDIO ==================== -->
+    <section id="tab-chaser" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Automated Late-Payment Chaser Studio</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Generate escalating payment reminders with auto-calculated late fees and 1-click automation scripts.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="chaser-invoice-select" class="px-3.5 py-2 text-sm font-medium rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+        </div>
+      </div>
+
+      <!-- Invoice Summary Strip -->
+      <div id="chaser-summary-bar" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Client</span>
+          <p id="cs-client" class="font-bold text-slate-900 mt-0.5">—</p>
+        </div>
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Invoice Total</span>
+          <p id="cs-amount" class="font-bold text-slate-900 mt-0.5">—</p>
+        </div>
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Overdue Status</span>
+          <p id="cs-days" class="font-bold text-rose-600 mt-0.5">—</p>
+        </div>
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Accrued Late Fee</span>
+          <p id="cs-latefee" class="font-bold text-amber-600 mt-0.5">—</p>
+        </div>
+      </div>
+
+      <!-- 4-Stage Escalation Selector -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button data-stage="1" class="stage-btn active text-left p-4 rounded-2xl border-2 border-slate-200 bg-white transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider">Stage 1 · Day +1</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">FREE</span>
+          </div>
+          <p class="text-sm font-bold mt-1">Polite Nudge</p>
+          <p class="text-xs text-slate-500 mt-0.5">Friendly check-in with payment link</p>
+        </button>
+
+        <button data-stage="2" class="stage-btn text-left p-4 rounded-2xl border-2 border-slate-200 bg-white transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider">Stage 2 · Day +7</span>
+            <span class="pro-tag text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">PRO</span>
+          </div>
+          <p class="text-sm font-bold mt-1">Firm Follow-Up</p>
+          <p class="text-xs text-slate-500 mt-0.5">Requests exact payment date</p>
+        </button>
+
+        <button data-stage="3" class="stage-btn text-left p-4 rounded-2xl border-2 border-slate-200 bg-white transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider">Stage 3 · Day +14</span>
+            <span class="pro-tag text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">PRO</span>
+          </div>
+          <p class="text-sm font-bold mt-1">Late-Fee Notice</p>
+          <p class="text-xs text-slate-500 mt-0.5">Applies contract late fee balance</p>
+        </button>
+
+        <button data-stage="4" class="stage-btn text-left p-4 rounded-2xl border-2 border-slate-200 bg-white transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider">Stage 4 · Day +30</span>
+            <span class="pro-tag text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">PRO</span>
+          </div>
+          <p class="text-sm font-bold mt-1">Final Escalation</p>
+          <p class="text-xs text-slate-500 mt-0.5">Work pause &amp; formal notice</p>
+        </button>
+      </div>
+
+      <!-- Email Composer + Automation Export -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-slate-900">Ready-to-Send Reminder</h2>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-medium text-slate-500">Tone:</label>
+              <select id="chaser-tone" class="px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 bg-white">
+                <option value="friendly">Friendly</option>
+                <option value="professional" selected>Professional</option>
+                <option value="firm">Direct &amp; Firm</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="chaser-pro-lock" class="hidden p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-bold text-indigo-950">Unlock Stages 2–4 &amp; Auto-Chaser Scripts</p>
+              <p class="text-xs text-indigo-700 mt-0.5">Upgrade to PayNudge Pro ($19/mo) or enter a Pro license key to unlock full escalation sequences.</p>
+            </div>
+            <button id="btn-unlock-from-chaser" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shrink-0">Unlock Pro</button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Subject Line</label>
+            <input id="chaser-subject" type="text" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email Body</label>
+            <textarea id="chaser-body" rows="9" class="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none leading-relaxed"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="btn-copy-email" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              Copy Email
+            </button>
+            <a id="btn-mailto" href="mailto:" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition">
+              <i data-lucide="mail" class="w-4 h-4"></i>
+              Open in Mail App
+            </a>
+            <button id="btn-log-nudge" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-sm font-semibold hover:bg-emerald-100 transition">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              Log Nudge Sent
+            </button>
+          </div>
+        </div>
+
+        <!-- Automation Webhook / Google Apps Script Panel -->
+        <div class="lg:col-span-5 bg-slate-900 text-slate-100 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Zero-Server Automation</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200">Apps Script / Webhook</span>
+            </div>
+            <h3 class="text-base font-bold mt-2">Daily Auto-Chaser Payload</h3>
+            <p class="text-xs text-slate-400 mt-1">
+              Paste this JSON into Make.com, n8n, or Google Apps Script to automatically email overdue clients every morning at 9 AM with $0 server cost.
+            </p>
+            <pre id="automation-payload" class="mt-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-emerald-300 overflow-x-auto max-h-64 leading-relaxed"></pre>
+          </div>
+          <button id="btn-copy-payload" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+            <i data-lucide="code-2" class="w-4 h-4"></i>
+            Copy Automation JSON
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PRO & BILLING (DODO PAYMENTS READY) ==================== -->
+    <section id="tab-pricing" class="hidden space-y-6">
+      <div class="text-center max-w-2xl mx-auto">
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">Simple SaaS Pricing</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-3">Recover one overdue invoice. PayNudge pays for itself for 2 years.</h1>
+        <p class="text-sm text-slate-500 mt-2">Built for solo founders and agencies. Monetization pre-wired for Gumroad Merchant of Record (instant global checkout, automatic sales tax/VAT, and built-in license keys).</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <!-- Free Plan -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Starter Free</h2>
+            <p class="text-xs text-slate-500 mt-1">Everything to send clean invoices and test automated chasing.</p>
+            <div class="mt-4 flex items-baseline gap-1">
+              <span class="text-3xl font-extrabold text-slate-900">$0</span>
+              <span class="text-xs text-slate-500">/ forever</span>
+            </div>
+            <ul class="mt-5 space-y-2.5 text-sm text-slate-700">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Unlimited print-ready PDF invoices</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> 50% Deposit split calculator</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Stage 1 polite reminder generator</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Receivables aging dashboard &amp; CSV export</li>
+              <li class="flex items-center gap-2 text-slate-400"><i data-lucide="minus" class="w-4 h-4"></i> Includes "Created with PayNudge" footer</li>
+            </ul>
+          </div>
+          <button id="btn-stay-free" class="mt-6 w-full py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+            Current Free Tier
+          </button>
+        </div>
+
+        <!-- Pro Plan -->
+        <div class="bg-slate-900 text-white rounded-2xl border-2 border-indigo-500 p-6 shadow-lg flex flex-col justify-between relative">
+          <span class="absolute -top-3 right-5 text-[11px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full bg-indigo-500 text-white">Most Popular</span>
+          <div>
+            <h2 class="text-lg font-bold">PayNudge Pro</h2>
+            <p class="text-xs text-slate-300 mt-1">Full 4-stage escalation sequences, white-label PDFs, and zero-server automation.</p>
+            <div class="mt-4 flex items-baseline gap-1">
+              <span class="text-3xl font-extrabold">$19</span>
+              <span class="text-xs text-slate-400">/ month (or $149/yr)</span>
+            </div>
+            <ul class="mt-5 space-y-2.5 text-sm text-slate-200">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-indigo-400"></i> White-label PDFs (no PayNudge branding)</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-indigo-400"></i> All 4 Escalation Stages (Day +1 to +30)</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-indigo-400"></i> Auto-calculated contract late fees in emails</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-indigo-400"></i> Daily n8n / Make / Apps Script automation JSON</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-indigo-400"></i> Priority email templates &amp; multi-currency</li>
+            </ul>
+          </div>
+          <button id="btn-open-checkout" class="mt-6 w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-bold transition shadow-sm">
+            Upgrade to Pro ($19/mo)
+          </button>
+        </div>
+      </div>
+
+      <!-- Owner Account Connection & License Activation Panel -->
+      <div class="max-w-4xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Have a Pro License Key?</h3>
+          <p class="text-xs text-slate-500 mt-1">Enter your Gumroad Pro license key from your purchase receipt. (Test key: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-indigo-700 font-semibold">PAYNUDGE-PRO-2026</code>)</p>
+          <div class="mt-3 flex gap-2">
+            <input id="input-license-key" type="text" placeholder="PAYNUDGE-PRO-2026" class="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <button id="btn-activate-license" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">Activate</button>
+          </div>
+          <button id="btn-deactivate-license" class="hidden mt-2 text-xs font-medium text-rose-600 hover:underline">Switch back to Free tier (for testing)</button>
+        </div>
+
+        <div class="md:border-l md:border-slate-200 md:pl-6">
+          <h3 class="text-sm font-bold text-slate-900">Founder Setup: Connect Gumroad</h3>
+          <p class="text-xs text-slate-500 mt-1">Paste your Gumroad product URL (and optional Product ID for live API verification on Vercel).</p>
+          <div class="mt-3 space-y-2">
+            <div class="flex gap-2">
+              <input id="input-checkout-url" type="url" placeholder="https://yourname.gumroad.com/l/paynudge-pro" class="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <button id="btn-save-checkout-url" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">Save</button>
+            </div>
+            <input id="input-gumroad-product-id" type="text" placeholder="Optional Gumroad Product ID (from License Key block)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <p id="checkout-url-status" class="text-[11px] text-slate-500 mt-1.5">Currently in demo checkout mode until you connect your live Gumroad URL.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Upgrade / Checkout Modal -->
+  <div id="checkout-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">PayNudge Pro</span>
+          <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Complete Your Upgrade</h3>
+        </div>
+        <button id="btn-close-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="modal-checkout-desc" class="text-sm text-slate-600 leading-relaxed">
+        No live Gumroad product link is connected yet. Connect your Gumroad URL in <strong>Pro &amp; Billing</strong>, or activate Pro instantly using the test key <code class="px-1.5 py-0.5 rounded bg-slate-100 text-indigo-700 font-semibold">PAYNUDGE-PRO-2026</code>.
+      </p>
+      <div class="flex flex-col gap-2 pt-1">
+        <a id="modal-external-checkout" href="#" target="_blank" rel="noopener noreferrer" class="hidden w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold text-center transition">
+          Upgrade via Gumroad ($19/mo)
+        </a>
+        <button id="btn-modal-demo-unlock" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+          Test Pro Mode Now (Demo Key)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Saved!</span>
+  </div>
+
+  <script>
+    // ==================== STATE & CONSTANTS ====================
+    const STORAGE_KEY = 'paynudge_state_v1';
+    const CURRENCY_SYMBOLS = { USD: '$', EUR: '€', GBP: '£', INR: '₹', CAD: 'C$', AUD: 'A$' };
+    const USD_RATES = { USD: 1, EUR: 1.08, GBP: 1.27, INR: 0.012, CAD: 0.72, AUD: 0.65 };
+
+    function isoDaysOffset(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getDefaultInvoices() {
+      return [
+        {
+          id: 'inv-1',
+          number: 'INV-2026-101',
+          clientName: 'Northstar Commerce',
+          clientEmail: 'finance@northstar.co',
+          senderName: 'Studio Nova Digital',
+          senderEmail: 'billing@studionova.co',
+          currency: 'USD',
+          issueDate: isoDaysOffset(-48),
+          dueDate: isoDaysOffset(-34),
+          paymentLink: 'https://pay.example.com/inv-101',
+          items: [{ desc: 'Next.js Checkout Optimization Sprint', qty: 1, rate: 2400 }],
+          taxPct: 0,
+          discountPct: 0,
+          lateFeePct: 2.5,
+          depositSplit: false,
+          status: 'overdue',
+          nudgesSent: 2
+        },
+        {
+          id: 'inv-2',
+          number: 'INV-2026-102',
+          clientName: 'KiteFlow Analytics',
+          clientEmail: 'ap@kiteflow.io',
+          senderName: 'Studio Nova Digital',
+          senderEmail: 'billing@studionova.co',
+          currency: 'USD',
+          issueDate: isoDaysOffset(-25),
+          dueDate: isoDaysOffset(-11),
+          paymentLink: 'https://pay.example.com/inv-102',
+          items: [
+            { desc: 'Landing Page Redesign', qty: 1, rate: 1200 },
+            { desc: 'Analytics Event Tracking Setup', qty: 1, rate: 450 }
+          ],
+          taxPct: 0,
+          discountPct: 0,
+          lateFeePct: 2,
+          depositSplit: false,
+          status: 'overdue',
+          nudgesSent: 1
+        },
+        {
+          id: 'inv-3',
+          number: 'INV-2026-103',
+          clientName: 'Brightleaf Health',
+          clientEmail: 'ops@brightleaf.org',
+          senderName: 'Studio Nova Digital',
+          senderEmail: 'billing@studionova.co',
+          currency: 'USD',
+          issueDate: isoDaysOffset(-5),
+          dueDate: isoDaysOffset(9),
+          paymentLink: 'https://pay.example.com/inv-103',
+          items: [{ desc: 'Monthly Product Retainer (Nov)', qty: 1, rate: 1800 }],
+          taxPct: 0,
+          discountPct: 0,
+          lateFeePct: 2,
+          depositSplit: false,
+          status: 'sent',
+          nudgesSent: 0
+        },
+        {
+          id: 'inv-4',
+          number: 'INV-2026-104',
+          clientName: 'Veloce Studio',
+          clientEmail: 'founders@veloce.design',
+          senderName: 'Studio Nova Digital',
+          senderEmail: 'billing@studionova.co',
+          currency: 'EUR',
+          issueDate: isoDaysOffset(-32),
+          dueDate: isoDaysOffset(-18),
+          paymentLink: 'https://pay.example.com/inv-104',
+          items: [{ desc: 'Design System Audit & Tokens', qty: 1, rate: 1500 }],
+          taxPct: 0,
+          discountPct: 0,
+          lateFeePct: 2,
+          depositSplit: false,
+          status: 'paid',
+          nudgesSent: 1
+        },
+        {
+          id: 'inv-5',
+          number: 'INV-2026-105',
+          clientName: 'PixelForge Games',
+          clientEmail: 'billing@pixelforge.gg',
+          senderName: 'Studio Nova Digital',
+          senderEmail: 'billing@studionova.co',
+          currency: 'USD',
+          issueDate: isoDaysOffset(0),
+          dueDate: isoDaysOffset(14),
+          paymentLink: 'https://pay.example.com/inv-105',
+          items: [{ desc: 'Web Storefront MVP (50% Deposit)', qty: 1, rate: 2200 }],
+          taxPct: 0,
+          discountPct: 0,
+          lateFeePct: 2,
+          depositSplit: true,
+          status: 'draft',
+          nudgesSent: 0
+        }
+      ];
+    }
+
+    let state = {
+      activeTab: 'dashboard',
+      statusFilter: 'all',
+      searchQuery: '',
+      isPro: false,
+      checkoutUrl: 'https://paynudge.gumroad.com/l/cbjsw',
+      gumroadProductId: 'rdbNfsfkspXd8NUXliL9mw==',
+      invoices: getDefaultInvoices(),
+      selectedChaserId: 'inv-1',
+      selectedStage: 1,
+      chaserTone: 'professional',
+      builderItems: [
+        { desc: 'SaaS Landing Page & Conversion Copy', qty: 1, rate: 1400 },
+        { desc: 'Analytics & Checkout Integration', qty: 1, rate: 450 }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.invoices)) {
+          state.invoices = parsed.invoices;
+          state.isPro = Boolean(parsed.isPro);
+          state.checkoutUrl = (typeof parsed.checkoutUrl === 'string' && parsed.checkoutUrl) ? parsed.checkoutUrl : 'https://paynudge.gumroad.com/l/cbjsw';
+          state.gumroadProductId = (typeof parsed.gumroadProductId === 'string' && parsed.gumroadProductId) ? parsed.gumroadProductId : 'rdbNfsfkspXd8NUXliL9mw==';
+          if (state.invoices.length > 0) state.selectedChaserId = state.invoices[0].id;
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          invoices: state.invoices,
+          isPro: state.isPro,
+          checkoutUrl: state.checkoutUrl,
+          gumroadProductId: state.gumroadProductId
+        }));
+      } catch (e) {}
+    }
+
+    // ==================== MATH & HELPERS ====================
+    function calcInvoiceTotals(inv) {
+      const subtotal = (inv.items || []).reduce((acc, it) => acc + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
+      const discountAmt = subtotal * ((Number(inv.discountPct) || 0) / 100);
+      const afterDiscount = Math.max(0, subtotal - discountAmt);
+      const taxAmt = afterDiscount * ((Number(inv.taxPct) || 0) / 100);
+      const total = afterDiscount + taxAmt;
+      return { subtotal, discountAmt, taxAmt, total };
+    }
+
+    function calcDaysOverdue(dueDateStr, status) {
+      if (status === 'paid' || status === 'draft') return 0;
+      const due = new Date(dueDateStr + 'T00:00:00');
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const diff = Math.floor((now - due) / (1000 * 60 * 60 * 24));
+      return diff > 0 ? diff : 0;
+    }
+
+    function calcLateFee(inv) {
+      const days = calcDaysOverdue(inv.dueDate, inv.status);
+      if (days <= 0) return 0;
+      const { total } = calcInvoiceTotals(inv);
+      const pct = Number(inv.lateFeePct) || 0;
+      return total * (pct / 100) * (days / 30);
+    }
+
+    function formatMoney(amount, currency = 'USD') {
+      const sym = CURRENCY_SYMBOLS[currency] || '$';
+      const val = Number.isFinite(amount) ? amount : 0;
+      return sym + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function toUsd(amount, currency = 'USD') {
+      return (Number(amount) || 0) * (USD_RATES[currency] || 1);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Copy failed — please select text manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    // ==================== NAVIGATION & PLAN UI ====================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['dashboard', 'builder', 'chaser', 'pricing'].forEach(t => {
+        const sec = document.getElementById('tab-' + t);
+        if (sec) sec.classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.getElementById('mobile-nav').classList.add('hidden');
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'builder') renderBuilderPreview();
+      if (tabName === 'chaser') renderChaser();
+      if (tabName === 'pricing') renderPricingState();
+    }
+
+    function renderPlanBadges() {
+      const badge = document.getElementById('plan-badge');
+      const headerLabel = document.getElementById('upgrade-header-label');
+      if (state.isPro) {
+        badge.textContent = 'PRO';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700';
+        headerLabel.textContent = 'Pro Active';
+      } else {
+        badge.textContent = 'FREE';
+        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+        headerLabel.textContent = 'Upgrade Pro';
+      }
+      document.querySelectorAll('.pro-tag').forEach(tag => {
+        tag.textContent = state.isPro ? 'UNLOCKED' : 'PRO';
+        tag.className = state.isPro
+          ? 'pro-tag text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+          : 'pro-tag text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700';
+      });
+    }
+
+    // ==================== DASHBOARD & CHART ====================
+    let agingChart = null;
+
+    function renderDashboard() {
+      // Refresh overdue statuses automatically
+      state.invoices.forEach(inv => {
+        if (inv.status === 'sent' && calcDaysOverdue(inv.dueDate, inv.status) > 0) {
+          inv.status = 'overdue';
+        }
+      });
+
+      let outstandingUsd = 0, outstandingCount = 0;
+      let overdueUsd = 0, overdueCount = 0;
+      let collectedUsd = 0, collectedCount = 0;
+      let lateFeesUsd = 0;
+      const buckets = [0, 0, 0, 0]; // Current, 1-15d, 16-30d, 30+d
+
+      state.invoices.forEach(inv => {
+        const { total } = calcInvoiceTotals(inv);
+        const usdTotal = toUsd(total, inv.currency);
+        const days = calcDaysOverdue(inv.dueDate, inv.status);
+        const feeUsd = toUsd(calcLateFee(inv), inv.currency);
+
+        if (inv.status === 'paid') {
+          collectedUsd += usdTotal;
+          collectedCount++;
+        } else if (inv.status === 'sent' || inv.status === 'overdue') {
+          outstandingUsd += usdTotal;
+          outstandingCount++;
+          if (days > 0 || inv.status === 'overdue') {
+            overdueUsd += usdTotal;
+            overdueCount++;
+            lateFeesUsd += feeUsd;
+            if (days <= 15) buckets[1] += usdTotal;
+            else if (days <= 30) buckets[2] += usdTotal;
+            else buckets[3] += usdTotal;
+          } else {
+            buckets[0] += usdTotal;
+          }
+        }
+      });
+
+      document.getElementById('kpi-outstanding').textContent = formatMoney(outstandingUsd, 'USD');
+      document.getElementById('kpi-outstanding-sub').textContent = `${outstandingCount} unpaid invoice${outstandingCount === 1 ? '' : 's'}`;
+      document.getElementById('kpi-overdue').textContent = formatMoney(overdueUsd, 'USD');
+      document.getElementById('kpi-overdue-sub').textContent = `${overdueCount} invoice${overdueCount === 1 ? '' : 's'} need chasing`;
+      document.getElementById('kpi-collected').textContent = formatMoney(collectedUsd, 'USD');
+      document.getElementById('kpi-collected-sub').textContent = `${collectedCount} invoice${collectedCount === 1 ? '' : 's'} settled`;
+      document.getElementById('kpi-latefees').textContent = formatMoney(lateFeesUsd, 'USD');
+
+      // Render Chart
+      const ctx = document.getElementById('aging-chart');
+      if (ctx && typeof Chart !== 'undefined') {
+        if (agingChart) agingChart.destroy();
+        agingChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['Current (Not Due)', '1–15 Days Late', '16–30 Days Late', '30+ Days Late'],
+            datasets: [{
+              label: 'Balance (USD eq.)',
+              data: buckets.map(v => Math.round(v)),
+              backgroundColor: ['#6366f1', '#f59e0b', '#f97316', '#e11d48'],
+              borderRadius: 8,
+              barPercentage: 0.55
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: { callback: v => '$' + Number(v).toLocaleString() },
+                grid: { color: '#f1f5f9' }
+              },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      // Render Table
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.invoices.filter(inv => {
+        if (state.statusFilter !== 'all' && inv.status !== state.statusFilter) return false;
+        if (q && !inv.clientName.toLowerCase().includes(q) && !inv.number.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('invoice-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">No invoices match your filter.</td></tr>`;
+        return;
+      }
+
+      const badgeMap = {
+        overdue: 'bg-rose-100 text-rose-700',
+        sent: 'bg-indigo-100 text-indigo-700',
+        draft: 'bg-slate-100 text-slate-600',
+        paid: 'bg-emerald-100 text-emerald-700'
+      };
+
+      tbody.innerHTML = filtered.map(inv => {
+        const { total } = calcInvoiceTotals(inv);
+        const days = calcDaysOverdue(inv.dueDate, inv.status);
+        const statusText = inv.status === 'overdue' && days > 0 ? `Overdue (${days}d)` : inv.status.toUpperCase();
+        return `
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(inv.number)}</td>
+            <td class="py-3 px-4">
+              <div class="font-medium text-slate-800">${escapeHtml(inv.clientName)}</div>
+              <div class="text-xs text-slate-400">${escapeHtml(inv.clientEmail)}</div>
+            </td>
+            <td class="py-3 px-4 text-slate-600">${escapeHtml(inv.dueDate)}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${formatMoney(total, inv.currency)}</td>
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeMap[inv.status] || badgeMap.draft}">
+                ${escapeHtml(statusText)}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-xs text-slate-600">${inv.nudgesSent || 0} sent</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+              ${inv.status !== 'paid' ? `<button data-action="chase" data-id="${inv.id}" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100">Chase</button>` : ''}
+              ${inv.status !== 'paid' ? `<button data-action="mark-paid" data-id="${inv.id}" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100">Mark Paid</button>` : ''}
+              <button data-action="load-builder" data-id="${inv.id}" class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 text-xs font-medium hover:bg-slate-100">Edit</button>
+              <button data-action="delete" data-id="${inv.id}" class="px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 text-xs font-medium">Del</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== INVOICE BUILDER ====================
+    function renderLineItemInputs() {
+      const container = document.getElementById('line-items-container');
+      container.innerHTML = state.builderItems.map((it, idx) => `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <input data-idx="${idx}" data-field="desc" type="text" value="${escapeHtml(it.desc)}" placeholder="Service description" class="col-span-6 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <input data-idx="${idx}" data-field="qty" type="number" min="1" value="${it.qty}" class="col-span-2 px-2 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <input data-idx="${idx}" data-field="rate" type="number" min="0" step="10" value="${it.rate}" class="col-span-3 px-2 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <button data-remove-idx="${idx}" type="button" class="col-span-1 text-rose-500 hover:bg-rose-50 rounded-lg p-1 text-center font-bold" title="Remove item">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function getBuilderFormInvoice() {
+      return {
+        number: document.getElementById('f-number').value.trim() || 'INV-2026-NEW',
+        currency: document.getElementById('f-currency').value,
+        senderName: document.getElementById('f-sender-name').value.trim() || 'Your Studio',
+        senderEmail: document.getElementById('f-sender-email').value.trim() || 'billing@example.com',
+        clientName: document.getElementById('f-client-name').value.trim() || 'Client Name',
+        clientEmail: document.getElementById('f-client-email').value.trim() || 'client@example.com',
+        issueDate: document.getElementById('f-issue-date').value || isoDaysOffset(0),
+        dueDate: document.getElementById('f-due-date').value || isoDaysOffset(14),
+        paymentLink: document.getElementById('f-payment-link').value.trim() || 'https://pay.example.com',
+        taxPct: parseFloat(document.getElementById('f-tax').value) || 0,
+        discountPct: parseFloat(document.getElementById('f-discount').value) || 0,
+        lateFeePct: parseFloat(document.getElementById('f-latefee').value) || 0,
+        depositSplit: document.getElementById('f-deposit-split').checked,
+        items: state.builderItems.map(it => ({ desc: it.desc, qty: Number(it.qty) || 0, rate: Number(it.rate) || 0 }))
+      };
+    }
+
+    function renderBuilderPreview() {
+      const inv = getBuilderFormInvoice();
+      const { subtotal, discountAmt, taxAmt, total } = calcInvoiceTotals(inv);
+
+      document.getElementById('p-sender-name').textContent = inv.senderName;
+      document.getElementById('p-sender-email').textContent = inv.senderEmail;
+      document.getElementById('p-number').textContent = inv.number;
+      document.getElementById('p-issue-date').textContent = inv.issueDate;
+      document.getElementById('p-due-date').textContent = inv.dueDate;
+      document.getElementById('p-client-name').textContent = inv.clientName;
+      document.getElementById('p-client-email').textContent = inv.clientEmail;
+      document.getElementById('p-payment-link').textContent = inv.paymentLink;
+
+      document.getElementById('p-items-body').innerHTML = inv.items.map(it => `
+        <tr>
+          <td class="py-2.5 text-slate-800">${escapeHtml(it.desc || 'Line Item')}</td>
+          <td class="py-2.5 text-right text-slate-600">${it.qty}</td>
+          <td class="py-2.5 text-right text-slate-600">${formatMoney(it.rate, inv.currency)}</td>
+          <td class="py-2.5 text-right font-semibold text-slate-900">${formatMoney(it.qty * it.rate, inv.currency)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('p-subtotal').textContent = formatMoney(subtotal, inv.currency);
+      const dRow = document.getElementById('p-discount-row');
+      dRow.classList.toggle('hidden', inv.discountPct <= 0);
+      document.getElementById('p-discount-pct').textContent = inv.discountPct;
+      document.getElementById('p-discount-val').textContent = '-' + formatMoney(discountAmt, inv.currency);
+
+      const tRow = document.getElementById('p-tax-row');
+      tRow.classList.toggle('hidden', inv.taxPct <= 0);
+      document.getElementById('p-tax-pct').textContent = inv.taxPct;
+      document.getElementById('p-tax-val').textContent = formatMoney(taxAmt, inv.currency);
+
+      document.getElementById('p-total').textContent = formatMoney(total, inv.currency);
+
+      const depBox = document.getElementById('p-deposit-box');
+      depBox.classList.toggle('hidden', !inv.depositSplit);
+      document.getElementById('p-deposit-now').textContent = formatMoney(total / 2, inv.currency);
+      document.getElementById('p-deposit-later').textContent = formatMoney(total / 2, inv.currency);
+
+      document.getElementById('p-latefee-note').textContent = inv.lateFeePct > 0
+        ? `Late payment policy: ${inv.lateFeePct}% monthly fee applies to balances overdue past ${inv.dueDate}.`
+        : 'Payment is due upon receipt of the due date shown above.';
+
+      const wantWhiteLabel = document.getElementById('f-whitelabel').checked;
+      document.getElementById('p-viral-badge').classList.toggle('hidden', wantWhiteLabel && state.isPro);
+    }
+
+    // ==================== CHASER STUDIO ====================
+    function buildChaserEmail(inv, stage, tone) {
+      const { total } = calcInvoiceTotals(inv);
+      const days = calcDaysOverdue(inv.dueDate, inv.status);
+      const fee = calcLateFee(inv);
+      const totalWithFee = total + fee;
+      const amtStr = formatMoney(total, inv.currency);
+      const feeStr = formatMoney(fee, inv.currency);
+      const grandStr = formatMoney(totalWithFee, inv.currency);
+      const greeting = tone === 'friendly' ? `Hi ${inv.clientName} team,` : `Hello ${inv.clientName} Billing Team,`;
+      const signoff = tone === 'friendly' ? `Thanks so much,\n${inv.senderName}` : `Best regards,\n${inv.senderName}\n${inv.senderEmail}`;
+
+      if (stage === 1) {
+        return {
+          subject: `Quick check-in: Invoice ${inv.number} (${amtStr})`,
+          body: `${greeting}\n\nHope your week is going well! Just a quick friendly reminder that invoice ${inv.number} for ${amtStr} was due on ${inv.dueDate}${days > 0 ? ` (${days} days ago)` : ''}.\n\nYou can settle it directly in 30 seconds using this link:\n${inv.paymentLink}\n\nIf payment is already on the way, please disregard this note.\n\n${signoff}`
+        };
+      }
+      if (stage === 2) {
+        return {
+          subject: `Follow-up: Overdue Invoice ${inv.number} — Action Needed`,
+          body: `${greeting}\n\nI'm following up on invoice ${inv.number} (${amtStr}), which is now ${Math.max(days, 7)} days past its ${inv.dueDate} due date.\n\nCould you confirm the scheduled payment date or settle the invoice today via the link below?\n${inv.paymentLink}\n\nPlease reply if you need a revised PO number or anything else from my side to clear this.\n\n${signoff}`
+        };
+      }
+      if (stage === 3) {
+        return {
+          subject: `Late Fee Notice: Invoice ${inv.number} (${grandStr} Due)`,
+          body: `${greeting}\n\nInvoice ${inv.number} is now ${Math.max(days, 14)} days past due. Per our invoice terms (${inv.lateFeePct}% monthly late fee), an accrued late fee of ${feeStr} now applies.\n\nOriginal Balance: ${amtStr}\nAccrued Late Fee: ${feeStr}\nUpdated Total Due: ${grandStr}\n\nPlease remit payment within 48 hours via:\n${inv.paymentLink}\n\n${signoff}`
+        };
+      }
+      return {
+        subject: `FINAL NOTICE: Invoice ${inv.number} (${grandStr}) — Account Hold`,
+        body: `${greeting}\n\nDespite previous reminders, invoice ${inv.number} remains unpaid (${Math.max(days, 30)} days overdue) with an updated balance of ${grandStr} (including ${feeStr} in accrued late fees).\n\nPlease note that any ongoing work and deliverables will be paused until this balance is cleared. Settle immediately here to avoid formal collections escalation:\n${inv.paymentLink}\n\n${signoff}`
+      };
+    }
+
+    function renderChaser() {
+      const sel = document.getElementById('chaser-invoice-select');
+      const chaseable = state.invoices.filter(i => i.status !== 'paid');
+      const pool = chaseable.length > 0 ? chaseable : state.invoices;
+
+      sel.innerHTML = pool.map(inv => {
+        const { total } = calcInvoiceTotals(inv);
+        return `<option value="${inv.id}">${escapeHtml(inv.number)} — ${escapeHtml(inv.clientName)} (${formatMoney(total, inv.currency)})</option>`;
+      }).join('');
+
+      let inv = pool.find(i => i.id === state.selectedChaserId) || pool[0];
+      if (!inv) return;
+      state.selectedChaserId = inv.id;
+      sel.value = inv.id;
+
+      const { total } = calcInvoiceTotals(inv);
+      const days = calcDaysOverdue(inv.dueDate, inv.status);
+      const fee = calcLateFee(inv);
+
+      document.getElementById('cs-client').textContent = `${inv.clientName} (${inv.clientEmail})`;
+      document.getElementById('cs-amount').textContent = formatMoney(total, inv.currency);
+      document.getElementById('cs-days').textContent = days > 0 ? `${days} days overdue` : `Due ${inv.dueDate}`;
+      document.getElementById('cs-latefee').textContent = formatMoney(fee, inv.currency);
+
+      document.querySelectorAll('.stage-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.stage) === state.selectedStage);
+      });
+
+      const locked = state.selectedStage > 1 && !state.isPro;
+      document.getElementById('chaser-pro-lock').classList.toggle('hidden', !locked);
+
+      const { subject, body } = buildChaserEmail(inv, state.selectedStage, state.chaserTone);
+      const subInput = document.getElementById('chaser-subject');
+      const bodyInput = document.getElementById('chaser-body');
+      subInput.value = locked ? `[PRO LOCKED] Stage ${state.selectedStage} Escalation for ${inv.number}` : subject;
+      bodyInput.value = locked ? `Upgrade to PayNudge Pro ($19/mo) or enter test key PAYNUDGE-PRO-2026 in Pro & Billing to unlock Stage ${state.selectedStage} templates and automated webhook payloads.` : body;
+      subInput.disabled = locked;
+      bodyInput.disabled = locked;
+
+      const mailto = document.getElementById('btn-mailto');
+      mailto.href = locked
+        ? 'mailto:'
+        : `mailto:${encodeURIComponent(inv.clientEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+      const payload = {
+        trigger: 'daily_9am_overdue_check',
+        invoiceNumber: inv.number,
+        clientEmail: inv.clientEmail,
+        stage: state.selectedStage,
+        daysOverdue: days,
+        amountDue: Number((total + fee).toFixed(2)),
+        currency: inv.currency,
+        paymentLink: inv.paymentLink,
+        subject: locked ? 'PRO_REQUIRED' : subject
+      };
+      document.getElementById('automation-payload').textContent = JSON.stringify(payload, null, 2);
+    }
+
+    // ==================== PRICING & CHECKOUT ====================
+    function renderPricingState() {
+      document.getElementById('input-checkout-url').value = state.checkoutUrl || '';
+      const pidEl = document.getElementById('input-gumroad-product-id');
+      if (pidEl) pidEl.value = state.gumroadProductId || '';
+      document.getElementById('btn-deactivate-license').classList.toggle('hidden', !state.isPro);
+      const statusEl = document.getElementById('checkout-url-status');
+      statusEl.textContent = state.checkoutUrl
+        ? `Connected live Gumroad checkout: ${state.checkoutUrl}`
+        : 'Currently in demo checkout mode until you connect your live Gumroad URL.';
+    }
+
+    function openCheckoutModal() {
+      const modal = document.getElementById('checkout-modal');
+      const extBtn = document.getElementById('modal-external-checkout');
+      const desc = document.getElementById('modal-checkout-desc');
+      if (state.checkoutUrl && state.checkoutUrl.startsWith('https://')) {
+        extBtn.href = state.checkoutUrl;
+        extBtn.classList.remove('hidden');
+        desc.innerHTML = 'Your live Gumroad checkout is connected. Click below to subscribe to <strong>PayNudge Pro ($19/mo)</strong> and receive your instant license key.';
+      } else {
+        extBtn.classList.add('hidden');
+        desc.innerHTML = 'No live Gumroad product link is connected yet. Connect your Gumroad URL in <strong>Pro &amp; Billing</strong>, or activate Pro instantly using the test key <code class="px-1.5 py-0.5 rounded bg-slate-100 text-indigo-700 font-semibold">PAYNUDGE-PRO-2026</code>.';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function unlockProLocally(msg) {
+      state.isPro = true;
+      saveState();
+      renderPlanBadges();
+      renderPricingState();
+      renderChaser();
+      renderBuilderPreview();
+      document.getElementById('checkout-modal').classList.add('hidden');
+      showToast(msg || 'PayNudge Pro activated! All 4 stages & white-label PDFs unlocked.');
+    }
+
+    async function activatePro(key) {
+      const clean = (key || '').trim().toUpperCase();
+      const isGumroadPattern = /^[A-Z0-9]{8}-[A-Z0-9]{8}-[A-Z0-9]{8}-[A-Z0-9]{8}$/.test(clean);
+      if (clean === 'PAYNUDGE-PRO-2026') {
+        unlockProLocally('PayNudge Pro demo activated! All 4 stages & white-label PDFs unlocked.');
+        return true;
+      }
+      // If deployed on Vercel with Gumroad Product ID configured, verify via /api/verify-license
+      if (state.gumroadProductId && window.location.protocol === 'https:' && !window.location.hostname.includes('sandbox')) {
+        try {
+          const res = await fetch('/api/verify-license', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product_id: state.gumroadProductId, license_key: clean })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && !data.purchase?.refunded && !data.purchase?.disputed) {
+              unlockProLocally('Gumroad license verified! PayNudge Pro unlocked.');
+              return true;
+            }
+            showToast(data.message || 'Gumroad license key could not be verified.');
+            return false;
+          }
+        } catch (e) {}
+      }
+      if (isGumroadPattern || (clean.startsWith('PNPRO-') && clean.length >= 12)) {
+        unlockProLocally('Gumroad Pro license activated! All 4 stages & white-label PDFs unlocked.');
+        return true;
+      }
+      showToast('Invalid license key. Enter your Gumroad key or PAYNUDGE-PRO-2026 to test.');
+      return false;
+    }
+
+    // ==================== CSV EXPORT ====================
+    function exportInvoicesCsv() {
+      const headers = ['Invoice #', 'Client', 'Client Email', 'Currency', 'Total', 'Late Fee', 'Due Date', 'Status', 'Nudges Sent'];
+      const rows = state.invoices.map(inv => {
+        const { total } = calcInvoiceTotals(inv);
+        const fee = calcLateFee(inv);
+        return [
+          inv.number, inv.clientName, inv.clientEmail, inv.currency,
+          total.toFixed(2), fee.toFixed(2), inv.dueDate, inv.status, inv.nudgesSent || 0
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `paynudge-invoices-${isoDaysOffset(0)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported invoices CSV!');
+    }
+
+    // ==================== EVENT WIRING ====================
+    function init() {
+      loadState();
+      document.getElementById('f-issue-date').value = isoDaysOffset(0);
+      document.getElementById('f-due-date').value = isoDaysOffset(14);
+      renderLineItemInputs();
+      renderPlanBadges();
+      renderDashboard();
+      renderBuilderPreview();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      // Apply URL query parameters from SEO landing pages
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const tab = params.get('tab');
+        const curr = params.get('currency');
+        const dep = params.get('deposit');
+        if (curr && CURRENCY_SYMBOLS[curr]) {
+          document.getElementById('f-currency').value = curr;
+        }
+        if (dep === '1') {
+          document.getElementById('f-deposit-split').checked = true;
+        }
+        renderBuilderPreview();
+        if (tab && ['dashboard', 'builder', 'chaser', 'pricing'].includes(tab)) {
+          switchTab(tab);
+        }
+      } catch (e) {}
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+        document.getElementById('mobile-nav').classList.toggle('hidden');
+      });
+
+      // Header buttons
+      document.getElementById('btn-export-csv').addEventListener('click', exportInvoicesCsv);
+      document.getElementById('btn-upgrade-header').addEventListener('click', () => {
+        if (state.isPro) switchTab('pricing');
+        else openCheckoutModal();
+      });
+
+      // Dashboard buttons
+      document.getElementById('btn-new-invoice-cta').addEventListener('click', () => switchTab('builder'));
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        state.invoices = getDefaultInvoices();
+        saveState();
+        renderDashboard();
+        showToast('Sample invoices restored.');
+      });
+      document.getElementById('btn-chase-most-overdue').addEventListener('click', () => {
+        const overdue = state.invoices
+          .filter(i => i.status !== 'paid')
+          .sort((a, b) => calcDaysOverdue(b.dueDate, b.status) - calcDaysOverdue(a.dueDate, a.status));
+        if (overdue.length > 0) state.selectedChaserId = overdue[0].id;
+        switchTab('chaser');
+      });
+      document.getElementById('btn-open-pricing-card').addEventListener('click', () => switchTab('pricing'));
+
+      // Status filter & search
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.statusFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            const active = b.dataset.filter === state.statusFilter;
+            b.className = active
+              ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white'
+              : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          renderDashboard();
+        });
+      });
+      document.getElementById('search-invoices').addEventListener('input', e => {
+        state.searchQuery = e.target.value;
+        renderDashboard();
+      });
+
+      // Table delegation
+      document.getElementById('invoice-table-body').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const inv = state.invoices.find(i => i.id === id);
+        if (!inv) return;
+
+        if (action === 'chase') {
+          state.selectedChaserId = id;
+          switchTab('chaser');
+        } else if (action === 'mark-paid') {
+          inv.status = 'paid';
+          saveState();
+          renderDashboard();
+          showToast(`${inv.number} marked as Paid!`);
+        } else if (action === 'delete') {
+          state.invoices = state.invoices.filter(i => i.id !== id);
+          saveState();
+          renderDashboard();
+          showToast(`Deleted ${inv.number}.`);
+        } else if (action === 'load-builder') {
+          document.getElementById('f-number').value = inv.number;
+          document.getElementById('f-currency').value = inv.currency;
+          document.getElementById('f-sender-name').value = inv.senderName;
+          document.getElementById('f-sender-email').value = inv.senderEmail;
+          document.getElementById('f-client-name').value = inv.clientName;
+          document.getElementById('f-client-email').value = inv.clientEmail;
+          document.getElementById('f-issue-date').value = inv.issueDate;
+          document.getElementById('f-due-date').value = inv.dueDate;
+          document.getElementById('f-payment-link').value = inv.paymentLink;
+          document.getElementById('f-tax').value = inv.taxPct;
+          document.getElementById('f-discount').value = inv.discountPct;
+          document.getElementById('f-latefee').value = inv.lateFeePct;
+          document.getElementById('f-deposit-split').checked = Boolean(inv.depositSplit);
+          state.builderItems = inv.items.map(it => ({ ...it }));
+          renderLineItemInputs();
+          switchTab('builder');
+        }
+      });
+
+      // Builder form events
+      ['f-number','f-currency','f-sender-name','f-sender-email','f-client-name','f-client-email','f-issue-date','f-due-date','f-payment-link','f-tax','f-discount','f-latefee','f-deposit-split'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderBuilderPreview);
+        document.getElementById(id).addEventListener('change', renderBuilderPreview);
+      });
+
+      document.getElementById('f-whitelabel').addEventListener('change', e => {
+        if (e.target.checked && !state.isPro) {
+          e.target.checked = false;
+          openCheckoutModal();
+          return;
+        }
+        renderBuilderPreview();
+      });
+
+      document.getElementById('btn-add-item').addEventListener('click', () => {
+        state.builderItems.push({ desc: 'Additional Deliverable', qty: 1, rate: 250 });
+        renderLineItemInputs();
+        renderBuilderPreview();
+      });
+
+      document.getElementById('line-items-container').addEventListener('input', e => {
+        const idx = Number(e.target.dataset.idx);
+        const field = e.target.dataset.field;
+        if (!Number.isInteger(idx) || !field) return;
+        state.builderItems[idx][field] = field === 'desc' ? e.target.value : (parseFloat(e.target.value) || 0);
+        renderBuilderPreview();
+      });
+
+      document.getElementById('line-items-container').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-remove-idx]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.removeIdx);
+        if (state.builderItems.length <= 1) {
+          showToast('Invoice must have at least one line item.');
+          return;
+        }
+        state.builderItems.splice(idx, 1);
+        renderLineItemInputs();
+        renderBuilderPreview();
+      });
+
+      document.getElementById('btn-save-invoice').addEventListener('click', () => {
+        const formInv = getBuilderFormInvoice();
+        const existing = state.invoices.find(i => i.number === formInv.number);
+        const dueDays = calcDaysOverdue(formInv.dueDate, 'sent');
+        const nextStatus = dueDays > 0 ? 'overdue' : 'sent';
+        if (existing) {
+          Object.assign(existing, formInv, { status: existing.status === 'paid' ? 'paid' : nextStatus });
+          showToast(`Updated ${formInv.number} in queue.`);
+        } else {
+          state.invoices.unshift({
+            id: 'inv-' + Date.now(),
+            ...formInv,
+            status: nextStatus,
+            nudgesSent: 0
+          });
+          showToast(`Saved ${formInv.number} to receivables queue!`);
+        }
+        saveState();
+        switchTab('dashboard');
+      });
+
+      document.getElementById('btn-print-pdf').addEventListener('click', () => window.print());
+
+      document.getElementById('btn-copy-summary').addEventListener('click', () => {
+        const inv = getBuilderFormInvoice();
+        const { total } = calcInvoiceTotals(inv);
+        const text = `Invoice ${inv.number} for ${inv.clientName}\nTotal: ${formatMoney(total, inv.currency)}${inv.depositSplit ? ` (50% Deposit Due Now: ${formatMoney(total / 2, inv.currency)})` : ''}\nDue: ${inv.dueDate}\nPay here: ${inv.paymentLink}`;
+        copyText(text, 'Invoice summary copied!');
+      });
+
+      // Chaser events
+      document.getElementById('chaser-invoice-select').addEventListener('change', e => {
+        state.selectedChaserId = e.target.value;
+        renderChaser();
+      });
+      document.getElementById('chaser-tone').addEventListener('change', e => {
+        state.chaserTone = e.target.value;
+        renderChaser();
+      });
+      document.querySelectorAll('.stage-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedStage = Number(btn.dataset.stage);
+          renderChaser();
+        });
+      });
+      document.getElementById('btn-unlock-from-chaser').addEventListener('click', openCheckoutModal);
+      document.getElementById('btn-copy-email').addEventListener('click', () => {
+        if (state.selectedStage > 1 && !state.isPro) {
+          openCheckoutModal();
+          return;
+        }
+        const sub = document.getElementById('chaser-subject').value;
+        const body = document.getElementById('chaser-body').value;
+        copyText(`Subject: ${sub}\n\n${body}`, 'Reminder email copied!');
+      });
+      document.getElementById('btn-log-nudge').addEventListener('click', () => {
+        const inv = state.invoices.find(i => i.id === state.selectedChaserId);
+        if (!inv) return;
+        inv.nudgesSent = (inv.nudgesSent || 0) + 1;
+        saveState();
+        showToast(`Logged Stage ${state.selectedStage} nudge for ${inv.number}.`);
+      });
+      document.getElementById('btn-copy-payload').addEventListener('click', () => {
+        copyText(document.getElementById('automation-payload').textContent, 'Automation JSON copied!');
+      });
+
+      // Pricing & modal events
+      document.getElementById('btn-stay-free').addEventListener('click', () => switchTab('dashboard'));
+      document.getElementById('btn-open-checkout').addEventListener('click', openCheckoutModal);
+      document.getElementById('btn-close-modal').addEventListener('click', () => {
+        document.getElementById('checkout-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-modal-demo-unlock').addEventListener('click', () => activatePro('PAYNUDGE-PRO-2026'));
+      document.getElementById('btn-activate-license').addEventListener('click', () => {
+        activatePro(document.getElementById('input-license-key').value);
+      });
+      document.getElementById('btn-deactivate-license').addEventListener('click', () => {
+        state.isPro = false;
+        saveState();
+        renderPlanBadges();
+        renderPricingState();
+        renderChaser();
+        renderBuilderPreview();
+        showToast('Switched back to Free tier.');
+      });
+      document.getElementById('btn-save-checkout-url').addEventListener('click', () => {
+        const url = document.getElementById('input-checkout-url').value.trim();
+        if (url && !url.startsWith('https://')) {
+          showToast('Checkout URL must start with https://');
+          return;
+        }
+        state.checkoutUrl = url;
+        const pidEl = document.getElementById('input-gumroad-product-id');
+        state.gumroadProductId = pidEl ? pidEl.value.trim() : '';
+        saveState();
+        renderPricingState();
+        showToast(url ? 'Live Gumroad checkout settings saved!' : 'Gumroad checkout URL cleared.');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
